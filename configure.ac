@@ -430,6 +430,7 @@ _AC_DEFINE_AND_SUBST([DEFAULT_ROTATE_PENDING_TIMER], [500000])
 _AC_DEFINE_AND_SUBST([DEFAULT_EVENT_NOTIFIER_ERROR_COUNT_MAP_SIZE], [4096])
 
 # Command short descriptions
+_AC_DEFINE_QUOTED_AND_SUBST([CMD_DESCR_APP_COMMAND], [Send a command to a registered application])
 _AC_DEFINE_QUOTED_AND_SUBST([CMD_DESCR_ADD_CONTEXT], [Add context fields to be recorded])
 _AC_DEFINE_QUOTED_AND_SUBST([CMD_DESCR_ADD_TRIGGER], [Add a trigger])
 _AC_DEFINE_QUOTED_AND_SUBST([CMD_DESCR_CLEAR], [Clear a recording session])
@@ -1177,6 +1178,7 @@ AC_CONFIG_FILES([
 	tests/regression/tools/trigger/name/Makefile
 	tests/regression/tools/trigger/hidden/Makefile
 	tests/regression/ust/Makefile
+	tests/regression/ust/app-command/Makefile
 	tests/regression/ust/nprocesses/Makefile
 	tests/regression/ust/high-throughput/Makefile
 	tests/regression/ust/low-throughput/Makefile

@@ -13,6 +13,7 @@
 #include "lttng/tracker.h"
 #include "session.h"
 #include <common/tracker.h>
+#include <lttng/app-command.h>
 
 struct notification_thread_handle;
 struct lttng_dynamic_buffer;
@@ -36,6 +37,11 @@ struct cmd_completion_handler {
  * above. This is called in the main() of the session daemon.
  */
 void cmd_init(void);
+
+/* Application commands */
+enum lttng_error_code cmd_app_command(pid_t pid, uid_t client_uid,
+		const struct lttng_app_command_request *request,
+		struct lttng_app_command_reply *reply);
 
 /* Session commands */
 enum lttng_error_code cmd_create_session(struct command_ctx *cmd_ctx, int sock,

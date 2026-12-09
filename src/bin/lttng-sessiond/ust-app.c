@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -39,6 +40,7 @@
 #include "fd-limit.h"
 #include "health-sessiond.h"
 #include "ust-app.h"
+#include "ust-app-command.h"
 #include "ust-consumer.h"
 #include "lttng-ust-ctl.h"
 #include "lttng-ust-error.h"
@@ -3926,6 +3928,98 @@ struct ust_app *ust_app_find_by_pid(pid_t pid)
 
 error:
 	return app;
+}
+
+/*
+ * Route one command while RCU protects the application and sock_lock
+ * serializes the request/reply pair.
+ */
+enum lttng_error_code ust_app_send_command(pid_t pid, uid_t client_uid,
+		const struct lttng_app_command_request *request,
+		struct lttng_app_command_reply *reply)
+{
+	struct ust_app *app;
+	enum lttng_error_code ret = LTTNG_OK;
+	bool close_protocol = false;
+	int ust_ret = 0;
+
+	rcu_read_lock();
+	app = ust_app_find_by_pid(pid);
+	if (!app) {
+		ret = LTTNG_ERR_NOT_SUPPORTED;
+		goto end;
+	}
+#ifdef __linux__
+	{
+		struct ucred app_creds;
+		socklen_t app_creds_len = sizeof(app_creds);
+
+		if (getsockopt(app->sock, SOL_SOCKET, SO_PEERCRED,
+				&app_creds, &app_creds_len) < 0) {
+			PERROR("Failed to get application command socket credentials: pid = %d, sock = %d",
+					app->pid, app->sock);
+			ret = LTTNG_ERR_FATAL;
+			goto end;
+		}
+		if (app_creds_len != sizeof(app_creds)) {
+			ERR("Unexpected application command socket credential size: expected = %zu, received = %u",
+					sizeof(app_creds), (unsigned int) app_creds_len);
+			ret = LTTNG_ERR_INVALID_PROTOCOL;
+			goto end;
+		}
+		if (app_creds.pid != pid) {
+			ret = LTTNG_ERR_NOT_SUPPORTED;
+			goto end;
+		}
+		if (client_uid != 0 && client_uid != app_creds.uid) {
+			ret = LTTNG_ERR_EPERM;
+			goto end;
+		}
+	}
+#else
+	ret = LTTNG_ERR_NOT_SUPPORTED;
+	goto end;
+#endif
+	if (!app->compatible || app->v_major != 9 || app->v_minor < 1) {
+		ret = LTTNG_ERR_NOT_SUPPORTED;
+		goto end;
+	}
+
+	pthread_mutex_lock(&app->sock_lock);
+#if LTTNG_UST_ABI_MAJOR_VERSION == 9 && LTTNG_UST_ABI_MINOR_VERSION >= 1
+	{
+		struct lttng_ust_abi_app_command ust_request;
+		struct lttng_ust_abi_app_command_reply ust_reply = {};
+		struct lttng_app_command_reply raw_reply;
+
+		memcpy(&ust_request, request, sizeof(ust_request));
+		ust_ret = lttng_ust_ctl_app_command(app->sock,
+				&ust_request, &ust_reply);
+		ret = ust_app_command_status(ust_ret, &close_protocol);
+		if (ret == LTTNG_OK) {
+			memcpy(&raw_reply, &ust_reply, sizeof(raw_reply));
+			if (raw_reply.version != LTTNG_APP_COMMAND_VERSION ||
+					raw_reply.data_len > LTTNG_APP_COMMAND_DATA_MAX_LEN) {
+				ret = LTTNG_ERR_INVALID_PROTOCOL;
+				close_protocol = true;
+			} else {
+				lttcomm_app_command_canonicalize_reply(reply, &raw_reply);
+			}
+		}
+	}
+#else
+	ust_ret = -ENOSYS;
+	ret = ust_app_command_status(ust_ret, &close_protocol);
+#endif
+	if (close_protocol && shutdown(app->sock, SHUT_RDWR) < 0) {
+		PERROR("Failed to shut down application command socket after a protocol error: pid = %d, sock = %d",
+				app->pid, app->sock);
+	}
+	pthread_mutex_unlock(&app->sock_lock);
+
+end:
+	rcu_read_unlock();
+	return ret;
 }
 
 /*

@@ -43,6 +43,7 @@ system_sessions_auto_dir="@CONFDIR@/lttng/sessions/auto"
 system_lttng_conf="@CONFDIR@/lttng/lttng.conf"
 
 # command short descriptions
+cmd_descr_app_command="@CMD_DESCR_APP_COMMAND@"
 cmd_descr_add_context="@CMD_DESCR_ADD_CONTEXT@"
 cmd_descr_add_trigger="@CMD_DESCR_ADD_TRIGGER@"
 cmd_descr_create="@CMD_DESCR_CREATE@"

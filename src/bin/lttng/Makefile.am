@@ -10,7 +10,8 @@ AUTOMAKE_OPTIONS = subdir-objects
 
 bin_PROGRAMS = lttng
 
-lttng_SOURCES = command.h conf.c conf.h commands/start.c \
+lttng_SOURCES = command.h conf.c conf.h commands/app_command.c \
+				commands/start.c \
 				commands/list.c commands/create.c commands/destroy.c \
 				commands/stop.c commands/enable_events.c \
 				commands/disable_events.c commands/enable_channels.c \

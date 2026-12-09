@@ -2,6 +2,8 @@
 
 SUBDIRS = ini_config
 
+AUTOMAKE_OPTIONS = subdir-objects
+
 AM_CPPFLAGS += -I$(top_srcdir)/tests/utils/ -I$(srcdir)
 
 LOG_DRIVER_FLAGS='--merge'
@@ -11,6 +13,9 @@ LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) \
 TESTS = \
 	ini_config/test_ini_config \
 	test_action \
+	test_app_command \
+	test_app_command_sessiond \
+	test_app_command_cli.sh \
 	test_buffer_view \
 	test_directory_handle \
 	test_event_expr_to_bytecode \
@@ -47,6 +52,9 @@ LIBLTTNG_SESSIOND_COMMON=$(top_builddir)/src/bin/lttng-sessiond/liblttng-session
 # Define test programs
 noinst_PROGRAMS = \
 	test_action \
+	test_app_command \
+	test_app_command_sessiond \
+	test_app_command_cli \
 	test_buffer_view \
 	test_condition \
 	test_directory_handle \
@@ -75,6 +83,25 @@ if HAVE_LIBLTTNG_UST_CTL
 noinst_PROGRAMS += test_ust_data
 TESTS += test_ust_data
 endif
+
+# Application command public API unit test
+test_app_command_SOURCES = test_app_command.c \
+	$(top_srcdir)/src/lib/lttng-ctl/app-command.c
+test_app_command_CPPFLAGS = $(AM_CPPFLAGS) -I$(top_srcdir)/src/lib/lttng-ctl
+test_app_command_LDADD = $(LIBTAP)
+
+# Application command sessiond translation unit test
+test_app_command_sessiond_SOURCES = test_app_command_sessiond.c \
+	$(top_srcdir)/src/bin/lttng-sessiond/ust-app-command.c
+test_app_command_sessiond_CPPFLAGS = $(AM_CPPFLAGS) \
+	-I$(top_srcdir)/src/bin/lttng-sessiond
+test_app_command_sessiond_LDADD = $(LIBTAP)
+
+# Application command parser test harness
+test_app_command_cli_SOURCES = test_app_command_cli.c \
+	$(top_srcdir)/src/bin/lttng/commands/app_command.c
+test_app_command_cli_CPPFLAGS = $(AM_CPPFLAGS) -I$(top_srcdir)/src/bin/lttng -I$(top_builddir)/doc/man
+test_app_command_cli_LDADD = $(POPT_LIBS)
 
 # URI unit tests
 test_uri_SOURCES = test_uri.c
@@ -189,3 +216,16 @@ test_log_level_rule_LDADD = $(LIBTAP) $(LIBCOMMON_GPL) $(LIBLTTNG_CTL) $(DL_LIBS
 # Action api
 test_action_SOURCES = test_action.c
 test_action_LDADD = $(LIBTAP) $(LIBCOMMON_GPL) $(LIBLTTNG_CTL) $(DL_LIBS)
+
+dist_noinst_SCRIPTS = test_app_command_cli.sh
+EXTRA_DIST = $(dist_noinst_SCRIPTS)
+
+all-local:
+	@if [ x"$(srcdir)" != x"$(builddir)" ]; then \
+		cp -f $(srcdir)/test_app_command_cli.sh $(builddir); \
+	fi
+
+clean-local:
+	@if [ x"$(srcdir)" != x"$(builddir)" ]; then \
+		rm -f $(builddir)/test_app_command_cli.sh; \
+	fi

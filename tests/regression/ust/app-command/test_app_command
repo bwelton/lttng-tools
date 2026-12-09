@@ -1,0 +1,8 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+
+CURDIR=$(dirname "$0")
+status=0
+
+python3 "$CURDIR/run_live_test.py" || status=$?
+exit "$status"

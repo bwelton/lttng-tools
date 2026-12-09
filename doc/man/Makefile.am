@@ -10,6 +10,7 @@ manaddsuffix = $(addsuffix $(1),$(addprefix $(srcdir)/,$(2)))
 # List only the names without the .*.txt extension here:
 MAN1_NAMES = \
 	lttng \
+	lttng-app-command \
 	lttng-create \
 	lttng-destroy \
 	lttng-set-session \

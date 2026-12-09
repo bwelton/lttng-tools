@@ -57,7 +57,8 @@ liblttng_sessiond_common_la_SOURCES = utils.c utils.h \
                        tracker.c tracker.h \
                        event-notifier-error-accounting.c event-notifier-error-accounting.h \
                        action-executor.c action-executor.h\
-                       trigger-error-query.c
+                       trigger-error-query.c \
+                       ust-app-command.c ust-app-command.h
 
 if HAVE_LIBLTTNG_UST_CTL
 liblttng_sessiond_common_la_SOURCES += trace-ust.c ust-registry.c ust-app.c \

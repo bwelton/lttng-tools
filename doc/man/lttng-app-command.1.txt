@@ -1,0 +1,88 @@
+lttng-app-command(1)
+====================
+:revdate: 9 December 2026
+
+NAME
+----
+lttng-app-command - Send a command to a registered userspace application
+
+
+SYNOPSIS
+--------
+[verse]
+*lttng* ['linkgenoptions:(GENERAL OPTIONS)'] *app-command*
+    option:--pid='PID' option:--provider-id='PROVIDER_ID'
+    option:--command-id='COMMAND_ID' [option:--request-hex='HEX']
+
+
+DESCRIPTION
+-----------
+The `lttng app-command` command sends one synchronous, versioned command to the
+userspace application currently registered with the session daemon under the
+process ID 'PID'. It does not create or require a recording session or a
+consumer daemon.
+
+The command provider is identified by exactly 16 bytes, written as 32
+hexadecimal digits. The command ID is a decimal unsigned 32-bit integer.
+The optional request payload is hexadecimal data of at most 128 bytes.
+
+On a successful command round trip, the command prints two lines:
+
+[source,none]
+----
+application_status=STATUS
+reply_hex=HEX
+----
+
+'STATUS' is the signed 32-bit status returned by the application. A nonzero
+application status is not a transport failure and does not make this command
+exit unsuccessfully. 'HEX' is the reply payload as lowercase hexadecimal,
+with an empty value for a zero-length reply. The reply payload is at most 128
+bytes.
+
+The option:--mi=xml general option is not supported. It is rejected before any
+application command is sent.
+
+The calling Unix user must have the same user ID as the target application or
+be root. The target application must support the application command protocol.
+
+
+include::common-lttng-cmd-options-head.txt[]
+
+
+Command target
+~~~~~~~~~~~~~~
+option:-p 'PID', option:--pid='PID'::
+    Send the command to the application registered with process ID 'PID'.
+
+option:--provider-id='PROVIDER_ID'::
+    Select the command provider with exactly 32 hexadecimal digits.
+
+option:--command-id='COMMAND_ID'::
+    Select the command with a decimal unsigned 32-bit integer.
+
+option:--request-hex='HEX'::
+    Send the optional request payload as even-length hexadecimal data of at
+    most 128 bytes. An omitted or empty value sends a zero-length payload.
+
+
+include::common-lttng-cmd-help-options.txt[]
+
+
+include::common-lttng-cmd-after-options.txt[]
+
+
+EXIT STATUS
+-----------
+On transport or validation failure, the command exits with a nonzero status.
+A nonzero application status is reported in the output and still results in a
+zero exit status.
+
+
+include::common-footer.txt[]
+
+
+SEE ALSO
+--------
+man:lttng(1),
+man:lttng-sessiond(8)

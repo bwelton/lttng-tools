@@ -265,6 +265,7 @@ Miscellaneous
 |===
 |Command |Description
 
+|man:lttng-app-command(1) |{cmd_descr_app_command}.
 |man:lttng-help(1) |{cmd_descr_help}.
 |man:lttng-version(1) |{cmd_descr_version}.
 |man:lttng-view(1) |{cmd_descr_view}.

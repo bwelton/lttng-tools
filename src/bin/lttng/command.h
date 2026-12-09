@@ -50,6 +50,7 @@ struct cmd_struct {
 	int (*func)(int argc, const char **argv);
 };
 
+DECL_COMMAND(app_command);
 DECL_COMMAND(list);
 DECL_COMMAND(status);
 DECL_COMMAND(create);

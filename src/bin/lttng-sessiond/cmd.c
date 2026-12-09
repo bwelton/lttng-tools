@@ -61,6 +61,7 @@
 #include "session.h"
 #include "timer.h"
 #include "tracker.h"
+#include "ust-app.h"
 #include "utils.h"
 
 /* Sleep for 100ms between each check for the shm path's deletion. */
@@ -105,6 +106,24 @@ static struct cmd_completion_handler *current_completion_handler;
  */
 static pthread_mutex_t relayd_net_seq_idx_lock = PTHREAD_MUTEX_INITIALIZER;
 static uint64_t relayd_net_seq_idx;
+
+/*
+ * Validate and route one command to a registered application.
+ */
+enum lttng_error_code cmd_app_command(pid_t pid, uid_t client_uid,
+		const struct lttng_app_command_request *request,
+		struct lttng_app_command_reply *reply)
+{
+	enum lttng_error_code ret;
+
+	if (pid <= 0 || request->version != LTTNG_APP_COMMAND_VERSION ||
+			request->data_len > LTTNG_APP_COMMAND_DATA_MAX_LEN) {
+		ret = LTTNG_ERR_INVALID;
+	} else {
+		ret = ust_app_send_command(pid, client_uid, request, reply);
+	}
+	return ret;
+}
 
 static int validate_ust_event_name(const char *);
 static int cmd_enable_event_internal(struct ltt_session *session,

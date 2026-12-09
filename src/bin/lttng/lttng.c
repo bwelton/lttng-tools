@@ -66,6 +66,7 @@ static struct option long_options[] = {
 static struct cmd_struct commands[] =  {
 	{ "add-context", cmd_add_context},
 	{ "add-trigger", cmd_add_trigger},
+	{ "app-command", cmd_app_command},
 	{ "create", cmd_create},
 	{ "clear", cmd_clear},
 	{ "destroy", cmd_destroy},
@@ -295,6 +296,7 @@ static void show_basic_help(void)
 	puts("  status            " CONFIG_CMD_DESCR_STATUS);
 	puts("");
 	puts("Control:");
+	puts("  app-command       " CONFIG_CMD_DESCR_APP_COMMAND);
 	puts("  snapshot          " CONFIG_CMD_DESCR_SNAPSHOT);
 	puts("  start             " CONFIG_CMD_DESCR_START);
 	puts("  stop              " CONFIG_CMD_DESCR_STOP);

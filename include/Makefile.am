@@ -97,6 +97,7 @@ CLEANFILES = version.i.tmp
 DISTCLEANFILES = version.i
 
 lttnginclude_HEADERS = \
+	lttng/app-command.h \
 	lttng/channel.h \
 	lttng/clear-handle.h \
 	lttng/clear.h \

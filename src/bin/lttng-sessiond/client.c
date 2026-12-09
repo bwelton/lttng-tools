@@ -1044,6 +1044,7 @@ static int process_client_msg(struct command_ctx *cmd_ctx, int *sock,
 	case LTTNG_CLEAR_SESSION:
 	case LTTNG_LIST_TRIGGERS:
 	case LTTNG_EXECUTE_ERROR_QUERY:
+	case LTTNG_APP_COMMAND:
 		need_domain = false;
 		break;
 	default:
@@ -1055,6 +1056,7 @@ static int process_client_msg(struct command_ctx *cmd_ctx, int *sock,
 	case LTTNG_REGISTER_TRIGGER:
 	case LTTNG_UNREGISTER_TRIGGER:
 	case LTTNG_EXECUTE_ERROR_QUERY:
+	case LTTNG_APP_COMMAND:
 		need_consumerd = false;
 		break;
 	default:
@@ -1127,6 +1129,7 @@ static int process_client_msg(struct command_ctx *cmd_ctx, int *sock,
 	case LTTNG_UNREGISTER_TRIGGER:
 	case LTTNG_LIST_TRIGGERS:
 	case LTTNG_EXECUTE_ERROR_QUERY:
+	case LTTNG_APP_COMMAND:
 		need_tracing_session = false;
 		break;
 	default:
@@ -2280,6 +2283,33 @@ skip_domain:
 	case LTTNG_CLEAR_SESSION:
 	{
 		ret = cmd_clear_session(cmd_ctx->session, sock);
+		break;
+	}
+	case LTTNG_APP_COMMAND:
+	{
+		struct lttng_app_command_request raw_request, request;
+		struct lttng_app_command_reply reply = {}, canonical_reply;
+
+		if (cmd_ctx->lsm.fd_count != 0) {
+			ret = LTTNG_ERR_INVALID_PROTOCOL;
+			goto error;
+		}
+		memcpy(&raw_request, &cmd_ctx->lsm.u.app_command.request,
+				sizeof(raw_request));
+		lttcomm_app_command_canonicalize_request(&request, &raw_request);
+		ret = cmd_app_command(cmd_ctx->lsm.u.app_command.pid,
+				LTTNG_SOCK_GET_UID_CRED(&cmd_ctx->creds),
+				&request, &reply);
+		if (ret != LTTNG_OK) {
+			goto error;
+		}
+		lttcomm_app_command_canonicalize_reply(&canonical_reply, &reply);
+		if (setup_lttng_msg_no_cmd_header(cmd_ctx, &canonical_reply,
+				sizeof(canonical_reply)) < 0) {
+			ret = LTTNG_ERR_NOMEM;
+			goto error;
+		}
+		ret = LTTNG_OK;
 		break;
 	}
 	case LTTNG_LIST_TRIGGERS:

@@ -60,7 +60,8 @@ TESTS = tools/base-path/test_ust \
 
 if HAVE_LIBLTTNG_UST_CTL
 SUBDIRS += ust
-TESTS += ust/before-after/test_before_after \
+TESTS += ust/app-command/test_app_command \
+	ust/before-after/test_before_after \
 	ust/buffers-pid/test_buffers_pid \
 	ust/multi-session/test_multi_session \
 	ust/nprocesses/test_nprocesses \

@@ -31,6 +31,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/un.h>
 
 #include "inet.h"
@@ -109,6 +110,7 @@ enum lttcomm_sessiond_command {
 	LTTNG_CLEAR_SESSION                             = 50,
 	LTTNG_LIST_TRIGGERS                             = 51,
 	LTTNG_EXECUTE_ERROR_QUERY                       = 52,
+	LTTNG_APP_COMMAND                               = 53,
 	LTTCOMM_SESSIOND_COMMAND_MAX,
 };
 
@@ -208,6 +210,8 @@ const char *lttcomm_sessiond_command_str(enum lttcomm_sessiond_command cmd)
 		return "LTTNG_LIST_TRIGGERS";
 	case LTTNG_EXECUTE_ERROR_QUERY:
 		return "LTTNG_EXECUTE_ERROR_QUERY";
+	case LTTNG_APP_COMMAND:
+		return "LTTNG_APP_COMMAND";
 	default:
 		abort();
 	}
@@ -377,6 +381,35 @@ struct process_attr_integral_value_comm {
 	} u;
 } LTTNG_PACKED;
 
+/* Copy a request and zero all bytes beyond its declared payload. */
+static inline void lttcomm_app_command_canonicalize_request(
+		struct lttng_app_command_request *dst,
+		const struct lttng_app_command_request *src)
+{
+	memset(dst, 0, sizeof(*dst));
+	dst->version = src->version;
+	dst->command_id = src->command_id;
+	dst->data_len = src->data_len;
+	memcpy(dst->provider_id, src->provider_id, sizeof(dst->provider_id));
+	if (src->data_len <= LTTNG_APP_COMMAND_DATA_MAX_LEN) {
+		memcpy(dst->data, src->data, src->data_len);
+	}
+}
+
+/* Copy a reply and zero all bytes beyond its declared payload. */
+static inline void lttcomm_app_command_canonicalize_reply(
+		struct lttng_app_command_reply *dst,
+		const struct lttng_app_command_reply *src)
+{
+	memset(dst, 0, sizeof(*dst));
+	dst->version = src->version;
+	dst->application_status = src->application_status;
+	dst->data_len = src->data_len;
+	if (src->data_len <= LTTNG_APP_COMMAND_DATA_MAX_LEN) {
+		memcpy(dst->data, src->data, src->data_len);
+	}
+}
+
 /*
  * Data structure received from lttng client to session daemon.
  */
@@ -484,6 +517,10 @@ struct lttcomm_session_msg {
 			uint8_t set;
 			uint64_t value;
 		} LTTNG_PACKED rotation_set_schedule;
+		struct {
+			int32_t pid;
+			struct lttng_app_command_request request;
+		} LTTNG_PACKED app_command;
 		struct {
 			/*
 			 * Includes the null-terminator.

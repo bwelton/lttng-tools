@@ -2,6 +2,7 @@
 
 if HAVE_LIBLTTNG_UST_CTL
 SUBDIRS = \
+	app-command \
 	before-after \
 	blocking \
 	buffers-pid \
